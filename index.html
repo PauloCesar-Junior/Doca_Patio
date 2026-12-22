@@ -28,6 +28,7 @@ header .in{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:end;justify-con
 h1{font-size:clamp(34px,6vw,50px)}
 header label{font-weight:600;font-size:15px}
 #vdate{display:block;width:140px;background:#fff;color:#161616;border:2px solid #fff;font-weight:600}
+#bClear{background:var(--slab);border-color:var(--slab);color:#fff}
 .tools{display:flex;flex-wrap:wrap;gap:8px;padding-block:16px}
 #stats{display:flex;flex-wrap:wrap;gap:4px 22px;padding-bottom:4px}
 #stats b{font:700 26px "Barlow Condensed",sans-serif;margin-right:5px}
@@ -48,7 +49,7 @@ header label{font-weight:600;font-size:15px}
 <button id="net" aria-expanded="false" aria-live="polite" hidden></button>
 <div class="in">
 <div id="conn" hidden><h2>Salvar na planilha</h2><label for="cUrl">Endereço do App da Web<input id="cUrl" autocomplete="off" placeholder="https://script.google.com/macros/s/.../exec"></label><label for="cKey">Código de acesso<input id="cKey" autocomplete="off"></label><label for="cBy">Quem está preenchendo<input id="cBy" autocomplete="off" placeholder="Ex.: Portaria, Turno da noite"></label><p id="cMsg"></p><div><button id="cGo">Conectar</button><button id="cLink">Copiar link de acesso</button><button id="cOff">Desconectar</button></div></div>
-<div class="tools"><button id="bPaste" aria-expanded="false">Ler mensagem do WhatsApp</button><button id="bPick" aria-expanded="false">Escolher docas</button><button id="bToday">Usar data de hoje</button><button id="bClear">Limpar tudo</button><button id="bUndo" disabled>Desfazer</button></div>
+<div class="tools"><button id="bClear">Nova verificação</button><button id="bPaste" aria-expanded="false">Ler mensagem do WhatsApp</button><button id="bPick" aria-expanded="false">Escolher docas</button><button id="bToday">Usar data de hoje</button><button id="bUndo" disabled>Desfazer</button><button id="bNet">Conectar planilha</button></div>
 <div id="paste" hidden><label for="raw">Cole a última mensagem do grupo, ou várias de uma vez. Os campos recebem a mais recente, e todas entram no consolidado.</label><textarea id="raw" rows="7"></textarea><div><button id="bRead">Preencher campos</button></div></div>
 <div id="pick" hidden><p>Toque para ligar ou desligar cada doca da lista. Para desligar uma doca ocupada, limpe a linha dela antes.</p><div id="chips"></div></div>
 <div id="stats"></div>
@@ -73,7 +74,7 @@ section+section{margin-top:32px}
 .lt{display:none;flex:none}.why{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:14px;color:var(--mut)}.why>select,.why>input{flex:1 1 200px;max-width:420px;color:var(--ink);font-size:16px}.tag{font-weight:600;color:var(--warn)}.empty .why{display:none}.sum,.done,#freebox,#bSend,#bMore{display:none}summary{cursor:pointer}summary h2{display:inline}#bAdd{margin-top:12px}
 @media(max-width:640px){
 header{padding-block:10px}header .in{flex-wrap:nowrap;align-items:center}h1{font-size:30px}header label{font-size:13px;line-height:1.3}#vdate{width:118px}
-.tools{flex-wrap:nowrap;gap:6px;padding-block:12px}.tools button{flex:1 1 auto;padding:6px 8px;font-size:15px;white-space:nowrap}
+.tools{flex-wrap:nowrap;gap:6px;padding-block:12px}#bClear{flex-grow:2}.tools button{flex:1 1 auto;padding:6px 8px;font-size:15px;white-space:nowrap}
 #stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;text-align:center;font-size:14px}#stats b{display:block;margin:0;line-height:1}#stats .dupm{grid-column:1/-1}
 main{padding-block:14px 24px;gap:24px}section+section{margin-top:26px}
 .head{display:none!important}.lt{display:block}
@@ -177,7 +178,8 @@ function table(s){
 }
 
 let S,undo=[];
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+let kept=true;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));kept=true}catch{kept=false}};
 const push=()=>{undo.push(JSON.stringify(S));if(undo.length>30)undo.shift();$('bUndo').disabled=false};
 const say=(t)=>{$('msg').textContent=t};
 const motivos=()=>[...new Set([...MOT,...(S?recs(S):[]).map(r=>clean(r.m)),...Object.values(H).flatMap(x=>recs(x).map(r=>clean(r.m)))])].filter(Boolean);
@@ -195,13 +197,13 @@ const keyOf=e=>e.dataset.g==='docks'?'d'+S.docks[e.dataset.i].id:'y'+e.dataset.i
 const marks=()=>document.querySelectorAll('.row[data-g]').forEach(e=>{const o=keyOf(e)===openK;e.classList.toggle('open',o);e.querySelector('.sum').setAttribute('aria-expanded',o)});
 const openRow=(k,focus)=>{openK=k;marks();const e=document.querySelector('.row.open');if(!e||!small.matches)return;if(focus)e.querySelector('[data-k=n]').focus({preventScroll:true});e.scrollIntoView({block:'center'})};
 function place(){const m=small.matches,mv=(p,ids)=>ids.forEach(i=>p.append($(i))),T=document.querySelector('.tools');
- if(m){mv($('more'),['bWp','bXl','bPick','bClear']);let l=$('ml');if(!l){l=document.createElement('label');l.id='ml';l.textContent='Mês do consolidado'}$('more').append(l);l.append($('msel'))}
- else{$('cons').prepend($('msel'));$('ml')?.remove();mv(T,['bPaste','bPick','bToday','bClear','bUndo']);mv($('acts'),['bWp','bXl','cons','bMore']);more(false)}
+ if(m){mv($('more'),['bWp','bXl','bPaste','bToday','bPick','bNet']);let l=$('ml');if(!l){l=document.createElement('label');l.id='ml';l.textContent='Mês do consolidado'}$('more').append(l);l.append($('msel'))}
+ else{$('cons').prepend($('msel'));$('ml')?.remove();mv(T,['bClear','bPaste','bPick','bToday','bUndo','bNet']);mv($('acts'),['bWp','bXl','cons','bMore']);more(false)}
  $('bPaste').textContent=m?'Ler mensagem':'Ler mensagem do WhatsApp';$('bToday').textContent=m?'Data de hoje':'Usar data de hoje';$('bCon').textContent=$('bCon').dataset.t=m?'Consolidado':'Baixar consolidado';$('pv').open=!m;if(S)months()}
 const more=v=>{$('more').hidden=!v;$('bMore').setAttribute('aria-expanded',v);$('bMore').textContent=v?'Fechar':'Mais'};
 $('bMore').onclick=()=>more($('more').hidden);
-$('bPick').addEventListener('click',()=>{if(small.matches){more(false);scrollTo(0,0)}});$('bClear').addEventListener('click',()=>{if(small.matches&&!sure)more(false)});
-$('bSend').onclick=()=>{saveDay()};
+$('bPick').addEventListener('click',()=>{if(small.matches){more(false);scrollTo(0,0)}});for(const i of ['bPaste','bNet'])$(i).addEventListener('click',()=>{if(small.matches){more(false);scrollTo(0,0)}});$('bToday').addEventListener('click',()=>{if(small.matches)more(false)});
+$('bSend').onclick=()=>{if(saveDay())say('Verificação guardada. Depois de enviar, toque em Nova verificação para zerar.')};
 $('free').onclick=e=>{const d=e.target.dataset.fd;if(d)openRow('d'+d,true)};
 small.addEventListener('change',place);
 function draw(keep){
@@ -234,6 +236,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.value==='__')return;
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='oEmpty'){S.empty=t.checked;return sync()}if(t.value==='__')return other(t);if(t.id==='oWhy'){S.why=t.checked;return sync()}if(t.id==='oHead'){S.head=t.checked;return sync()}
  const x=row(e);if(!x&&t.id!=='vdate')return;
+ if(x&&t.dataset.k==='n'&&known(x.r)){for(const k of ['c','d'])x.w.querySelector(`[data-k=${k}]`).value=x.r[k];const m=x.w.querySelector('[data-k=m]');if(x.r.m&&![...m.options||[]].some(o=>o.value===x.r.m))m.add?.(new Option(x.r.m,x.r.m));m.value=x.r.m;say('Carga '+x.r.n+' já conhecida: completei com o último registro. Confira.')}
  if(before&&before!==JSON.stringify(S)){undo.push(before);$('bUndo').disabled=false;before=''}
  if(t.matches('[data-date]')){t.value=year(t.value,x?S.date:today());if(x)x.r.d=t.value;else S.date=t.value;
   const bad=t.value&&!toDate(t.value);t.classList.toggle('dup',!!bad);say(bad?'Data inválida: '+t.value:'')}
@@ -248,8 +251,9 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-a]'),x=a&&
 $('bAdd').onclick=()=>{push();S.yard.push({...blank(),u:uid()});draw(true);small.matches?openRow('y'+(S.yard.length-1),true):$(`y${S.yard.length-1}-n`).focus()};
 $('bUndo').onclick=()=>{if(!undo.length)return;S=JSON.parse(undo.pop());$('bUndo').disabled=!undo.length;say('');draw()};
 $('bToday').onclick=()=>{push();S.date=today();draw()};
-let sure=0;
-$('bClear').onclick=()=>{if(N&&iso(S.date)===iso(today())&&recs(S).some(filled)&&Date.now()-sure>6000){sure=Date.now();return say('Isso apaga a visão de hoje para todos os aparelhos. Toque em Limpar tudo de novo para confirmar.')}sure=0;push();S={...fresh(today()),docks:S.docks.map(r=>({id:r.id,...blank()})),empty:S.empty,head:S.head,why:S.why};draw();say('Tudo limpo. Use Desfazer para voltar.')};
+
+
+
 $('bPick').onclick=()=>{const p=$('pick');p.hidden=!p.hidden;$('bPick').setAttribute('aria-expanded',!p.hidden)};
 $('chips').onclick=e=>{const d=e.target.dataset.dk;if(!d)return;const r=S.docks.find(x=>x.id===d);
  if(r&&filled(r))return say('A doca '+d+' está ocupada. Limpe a linha dela antes de desligar.');
@@ -271,9 +275,17 @@ const hsave=()=>{try{localStorage.setItem(HK,JSON.stringify(H));return true}catc
 const put=(s,keep)=>{const k=iso(s.date);if(!k)return '';const x=JSON.parse(JSON.stringify({docks:s.docks.filter(filled),yard:s.yard.filter(filled)}));
  if(keep&&H[k])recs(x).forEach(r=>{if(!r.m&&r.n)r.m=recs(H[k]).find(o=>o.n===r.n)?.m||''});if(H[k]?.srv)x.srv=true;H[k]=x;return k};
 // Guarda a visão atual no histórico; chamada ao copiar e ao baixar
-const saveDay=()=>{if(!recs(S).some(filled))return true;
- if(!put(S)){say('Corrija a data da visão: este dia não entrou no consolidado.');return false}
- const ok=hsave();if(!ok)say('O navegador não deixou guardar o histórico deste dia.');sync();return ok};
+const saveDay=()=>{if(!recs(S).some(filled))return true;const dr=S.draft;S.draft=false;
+ if(!put(S)){S.draft=dr;say('Corrija a data da visão: este dia não entrou no consolidado.');return false}
+ S.sent=wpp(S);const ok=hsave();if(!ok)say('O navegador não deixou guardar o histórico deste dia.');sync();return ok};
+// Zera a tela. O que já foi enviado continua no consolidado.
+let sure=0;
+$('bClear').onclick=()=>{const has=recs(S).some(filled),done=S.sent&&S.sent===wpp(S);
+ if(has&&!done&&Date.now()-sure>6000){sure=Date.now();return say('Esta verificação ainda não foi enviada e será apagada. Toque em Nova verificação de novo para confirmar.')}
+ sure=0;push();S={...fresh(today()),docks:S.docks.map(r=>({id:r.id,...blank()})),empty:S.empty,head:S.head,why:S.why,draft:true};draw();scrollTo(0,0);
+ say('Tudo zerado. As verificações enviadas continuam guardadas.')};
+// Ao digitar uma carga já conhecida, completa cliente, data e motivo
+function known(r){if(!r.n||r.c||r.d)return false;for(const k of Object.keys(H).sort().reverse()){const o=recs(H[k]).find(x=>x.n===r.n);if(o){r.c=o.c;r.d=o.d;r.m=r.m||o.m;return true}}return false}
 let month='',picked=false;
 function months(){
  const cur=iso(S.date).slice(0,7)||iso(today()).slice(0,7),ms=[...new Set([cur,...Object.keys(H).map(k=>k.slice(0,7))])].sort().reverse();
@@ -322,7 +334,7 @@ async function download(btn){
  const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);say(`Consolidado de ${mbr()} baixado, com ${pl(R.ks.length,'dia','dias')}.`);
 }
 $('msel').onchange=e=>{month=e.target.value;picked=true};
-$('bCon').onclick=async e=>{const b=e.currentTarget;if(!saveDay())return;if(N){say('Buscando o mês na planilha...');if(!await net(month+'-01'))say('Sem conexão com a planilha: baixando só o que está neste aparelho.')}download(b)};
+$('bCon').onclick=async e=>{const b=e.currentTarget;if(!S.draft&&!saveDay())return;if(S.draft&&recs(S).some(filled))say('A verificação em andamento só entra no consolidado depois de enviada.');if(N){say('Buscando o mês na planilha...');if(!await net(month+'-01'))say('Sem conexão com a planilha: baixando só o que está neste aparelho.')}download(b)};
 async function copy(btn,text,html){
  let ok=false;
  try{if(html&&window.ClipboardItem)await navigator.clipboard.write([new ClipboardItem({'text/plain':new Blob([text],{type:'text/plain'}),'text/html':new Blob([html],{type:'text/html'})})]);else await navigator.clipboard.writeText(text);ok=true}
@@ -352,17 +364,17 @@ const unpack=(s,o)=>({n:o.n,c:o.c,l:s[0]==='P'?o.l:'',d:dISO(o.d),ok:o.ok,m:o.m,
 const dirty=()=>{const L=fps(slots(S));return [...new Set([...Object.keys(L),...Object.keys(Y.sv)])].filter(k=>L[k]!==Y.sv[k])};
 // chamada a cada alteração
 function watch(){
- const d=iso(S.date);if(!canNet||!boot)return;
+ const d=iso(S.date);if(!boot)return;if(!canNet)return light();
  if(d&&Y.d!==d){Y={d,ok:false,cv:fps(slots(S)),sv:{}};ysave();if(N)soon(200)}
- else if(N&&(!Y.ok||dirty().length))soon(document.activeElement?.closest?.('.row')?1800:500);
+ else if(N&&!S.draft&&(!Y.ok||dirty().length))soon(document.activeElement?.closest?.('.row')?1800:500);
  light();
 }
 const soon=ms=>{clearTimeout(tm);tm=setTimeout(()=>net(),ms)};
 const typing=()=>!!document.activeElement?.matches?.('.row input,.row select');
 function light(){
- const b=$('net');b.hidden=!canNet;if(!canNet)return;const n=N&&Y.ok?dirty().length:0;
- b.classList.toggle('off',!N);b.classList.toggle('err',!!N&&failed);
- b.textContent=!N?'Salvando só neste aparelho. Toque para conectar à planilha':failed?'Sem conexão. Guardado aqui, envio quando voltar':busy||n?'Salvando...':okAt?'Salvo na planilha às '+okAt:'Conectando...';
+ const b=$('net'),n=N&&Y.ok?dirty().length:0;b.hidden=false;$('bNet').hidden=!canNet||!!N;
+ b.classList.toggle('err',!kept||(!!N&&failed));
+ b.textContent=!kept?'Atenção: este navegador não está guardando os dados':!N?(S.sent&&S.sent===wpp(S)&&recs(S).some(filled)?'Verificação enviada e guardada neste aparelho':'Guardado neste aparelho. Pode fechar'):failed?'Sem conexão. Guardado aqui, envio quando voltar':S.draft?'Guardado neste aparelho. Vai para a planilha ao enviar':busy||n?'Salvando...':okAt?'Salvo na planilha às '+okAt:'Conectando...';
 }
 async function call(body){
  const c=new AbortController(),t=setTimeout(()=>c.abort(),30000);
@@ -385,27 +397,27 @@ function merge(list,sent){
 }
 // envia o que mudou e recebe o dia (e o histórico, se pedido)
 function net(since){
- if(!N||!canNet)return Promise.resolve(false);
+ if(!N||!canNet)return Promise.resolve(false);if(S.draft&&!since)return Promise.resolve(true);
  if(busy)return busy.then(()=>since||(Y.ok&&dirty().length)||!Y.ok?net(since):true);
  busy=(async()=>{
   const dia=iso(S.date)||Y.d,sent={},grava=[];if(!dia)return false;
   if(!histOk&&!since){const t=new Date();t.setDate(t.getDate()-62);since=iso([t.getDate(),t.getMonth()+1,t.getFullYear()%100].map(x=>String(x).padStart(2,'0')).join('/'))}
-  if(Y.ok&&Y.d===dia){const L=slots(S);for(const k of dirty()){sent[k]=L[k]?fp(L[k]):undefined;grava.push(L[k]?{dia,s:k,...L[k]}:{dia,s:k,x:1})}}
+  if(!S.draft&&Y.ok&&Y.d===dia){const L=slots(S);for(const k of dirty()){sent[k]=L[k]?fp(L[k]):undefined;grava.push(L[k]?{dia,s:k,...L[k]}:{dia,s:k,x:1})}}
   light();
   try{
    const a=await call({dia,desde:since,grava});if(!a.ok){failed=true;$('cMsg').textContent=a.erro==='codigo'?'Código de acesso incorreto.':'A planilha respondeu com erro: '+a.erro;return false}
-   if(Y.d===dia){const ch=merge(a.dias[dia]||[],sent);ysave();if(ch){draw(true)}}
+   if(!S.draft&&Y.d===dia){const ch=merge(a.dias[dia]||[],sent);ysave();if(ch){draw(true)}}
    if(since){
-    const up2=[];for(const k in a.dias){if(k===dia)continue;const L=a.dias[k];H[k]={docks:L.filter(o=>o.s[0]==='D').map(o=>unpack(o.s,o)),yard:L.filter(o=>o.s[0]==='P').map(o=>unpack(o.s,o)),srv:true}}
-    for(const k in H){if(k===dia||k<since||a.dias[k])continue;if(H[k].srv)delete H[k];else{const o=slots(H[k]);for(const s in o)up2.push({dia:k,s,...o[s]})}}
+    const up2=[];for(const k in a.dias){if(k===dia&&!S.draft)continue;const L=a.dias[k];H[k]={docks:L.filter(o=>o.s[0]==='D').map(o=>unpack(o.s,o)),yard:L.filter(o=>o.s[0]==='P').map(o=>unpack(o.s,o)),srv:true}}
+    for(const k in H){if((k===dia&&!S.draft)||k<since||a.dias[k])continue;if(H[k].srv)delete H[k];else{const o=slots(H[k]);for(const s in o)up2.push({dia:k,s,...o[s]})}}
     if(up2.length){const b=await call({dia,grava:up2});if(!b.ok)throw 0;up2.forEach(o=>H[o.dia].srv=true)}
     histOk=true;
    }
-   if(put(S)&&H[iso(S.date)])H[iso(S.date)].srv=true;hsave();
+   if(!S.draft&&put(S)&&H[iso(S.date)])H[iso(S.date)].srv=true;hsave();
    failed=false;const t=new Date();okAt=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');return true;
   }catch{failed=true;return false}
  })();
- return busy.then(ok=>{busy=null;if(ok&&(!Y.ok||dirty().length))soon(typing()?1800:300);if(ok&&since&&!typing())sync();light();return ok});
+ return busy.then(ok=>{busy=null;if(ok&&!S.draft&&(!Y.ok||dirty().length))soon(typing()?1800:300);if(ok&&since&&!typing())sync();light();return ok});
 }
 setInterval(()=>{if(N&&!document.hidden&&!typing())net()},60000);
 document.addEventListener('visibilitychange',()=>{if(N&&!document.hidden)net()});
@@ -413,7 +425,7 @@ addEventListener('online',()=>net());
 document.addEventListener('focusout',()=>{if(N&&dirty().length)soon(400)});
 const okUrl=u=>/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec$/.test(u);
 const panel=v=>{$('conn').hidden=!v;$('net').setAttribute('aria-expanded',v);$('cLink').hidden=$('cOff').hidden=!N;if(v){$('cUrl').value=$('cUrl').value||N?.url||'';$('cKey').value=$('cKey').value||N?.key||'';$('cBy').value=$('cBy').value||N?.by||''}};
-$('net').onclick=()=>panel($('conn').hidden);
+$('net').onclick=()=>{if(N)panel($('conn').hidden)};$('bNet').onclick=()=>panel($('conn').hidden);
 $('cGo').onclick=async()=>{const n={url:clean($('cUrl').value),key:clean($('cKey').value),by:clean($('cBy').value)};
  if(!okUrl(n.url))return $('cMsg').textContent='O endereço deve começar com https://script.google.com/ e terminar com /exec.';
  if(!n.key||!n.by)return $('cMsg').textContent='Preencha o código e quem está preenchendo.';
@@ -423,12 +435,13 @@ $('cGo').onclick=async()=>{const n={url:clean($('cUrl').value),key:clean($('cKey
 $('cOff').onclick=()=>{N=null;okAt='';try{localStorage.removeItem(NK)}catch{}panel(false);light();say('Desconectado. O preenchimento fica só neste aparelho.')};
 $('cLink').onclick=e=>copy(e.currentTarget,location.href.split('#')[0]+'#c='+btoa(JSON.stringify({u:N.url,k:N.key})).replace(/=+$/,''));
 function netStart(){
- if(!canNet)return light();
+ navigator.storage?.persist?.().catch(()=>{});
+ if(!canNet){boot=true;return light()}
  try{N=JSON.parse(localStorage.getItem(NK));if(N&&!okUrl(N.url))N=null}catch{N=null}
  try{const y=JSON.parse(localStorage.getItem(YK));if(y?.d===iso(S.date))Y=y}catch{}
  if(location.hash.startsWith('#c=')){try{const o=JSON.parse(atob(location.hash.slice(3)));$('cUrl').value=String(o.u);$('cKey').value=String(o.k);if(N?.url!==o.u||N?.key!==o.k){panel(true);$('cMsg').textContent='Falta só dizer quem está preenchendo e tocar em Conectar.'}}catch{}history.replaceState(null,'',location.href.split('#')[0])}
  boot=true;watch();if(N)net();light();
- if(iso(S.date)&&iso(S.date)<iso(today())&&recs(S).some(filled))say(`Você está na visão de ${S.date}. Para começar o dia, toque em Data de hoje.`);
+ if(iso(S.date)&&iso(S.date)<iso(today())&&recs(S).some(filled))say(`Você está na visão de ${S.date}. Para começar outra, toque em Nova verificação.`);
 }
 function start(d){try{H=JSON.parse(localStorage.getItem(HK))||{}}catch{}let o=d&&d.docks?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
  S=o&&o.docks&&o.yard?o:fresh(today());S.docks=S.docks.filter(r=>filled(r)||TODAS.includes(r.id));draw();netStart()}
